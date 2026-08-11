@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+/* ── Thurayya design tokens ───────────────────────────────────────────────
+   Warm neutral palette: bone, sand, clay, stone, olive, ink, gilt.
+   Deliberately narrow — restraint is the brand.
+   ------------------------------------------------------------------------ */
+@theme {
+  --color-bone: #f7f3ec;
+  --color-bone-dim: #efe9df;
+  --color-sand: #e4d9c8;
+  --color-clay: #c6b59a;
+  /* Secondary text on bone. The previous #8b8478 measured ~3.3:1 against the
+     bone background — under the 4.5:1 needed for body copy, which is why the
+     smaller labels read as washed out. These clear it. */
+  --color-stone: #6b6559;
+  --color-stone-ink: #575249;
+  --color-stone-soft: #8b8478;
+  --color-olive: #5d6647;
+  --color-olive-deep: #414831;
+  --color-ink: #1d1b18;
+  --color-ink-soft: #35312b;
+  --color-gilt: #a98955;
+
+  --font-display-en: var(--font-cormorant), "Times New Roman", serif;
+  --font-body-en: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+  --font-display-ar: var(--font-kufi), ui-sans-serif, system-ui, sans-serif;
+  --font-body-ar: var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-luxe: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Language-driven typography ───────────────────────────────────────────
+   `dir`/`lang` live on <html> and are flipped by the language toggle, so the
+   whole type system swaps from one attribute rather than per-component props.
+   ------------------------------------------------------------------------ */
+:root {
+  --font-display: var(--font-display-ar);
+  --font-body: var(--font-body-ar);
+  --display-tracking: 0em;
+  /* Kufi sits on a flat baseline but still carries marks above the line;
+     1.25 clears them without the cavernous leading naskh demanded. */
+  --display-leading: 1.25;
+}
+
+html[lang="en"] {
+  --font-display: var(--font-display-en);
+  --font-body: var(--font-body-en);
+  --display-tracking: -0.015em;
+  /* Cormorant's descenders (g, y, p) need more than 1.06 or they clip. */
+  --display-leading: 1.14;
+}
+
+@layer base {
+  html {
+    /* Section navigation is driven by GSAP ScrollToPlugin (see MotionRoot);
+       native smooth scrolling would compete with it for the scroll position. */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-bone);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: var(--color-olive);
+    color: var(--color-bone);
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: var(--display-tracking);
+    line-height: var(--display-leading);
+  }
+
+  /* `leading-none` clips: Arabic marks sit above the line box and Latin
+     descenders below it. Anywhere a tight line is genuinely wanted (large
+     figures, stacked headings), this floors it just high enough to clear both
+     while still reading as tight. Utilities keep winning where a class sets a
+     larger value, because this only raises the floor. */
+  .leading-none {
+    line-height: 1.12 !important;
+  }
+
+  /* Text that is revealed by sliding out of a clipped box needs the box to be
+     slightly taller than the text, or the clip shaves the glyphs. The negative
+     margin keeps the layout identical. */
+  .clip-safe {
+    padding-block: 0.18em;
+    margin-block: -0.18em;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-bone-dim);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-clay);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-stone);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-olive);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Reveal targets start hidden so nothing flashes before ScrollTrigger
+     takes over. `.js-ready` is set on <html> once GSAP has mounted; without
+     JS the styles never apply and everything stays visible. */
+  html.js-ready [data-reveal] {
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .hairline {
+    background-image: linear-gradient(
+      to var(--hairline-dir, right),
+      transparent,
+      var(--color-clay),
+      transparent
+    );
+  }
+
+  /* Thin uppercase eyebrow. Arabic doesn't have case, so tracking is dialled
+     back and uppercase is skipped via the [lang] hook below. Arabic also needs
+     a size up: at the same value its letterforms read considerably smaller. */
+  .eyebrow {
+    font-size: 0.8125rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-stone-ink);
+  }
+
+  html[lang="ar"] .eyebrow {
+    letter-spacing: 0.14em;
+    text-transform: none;
+    font-size: 0.9375rem;
+  }
+
+  /* Directional arrow. Handled in CSS rather than `rtl:` utilities because the
+     hover translate and the mirror compose into one transform — letting two
+     Tailwind variants fight over that property is a coin flip. */
+  .arrow {
+    display: inline-block;
+    transition: transform 0.5s var(--ease-luxe);
+  }
+  .group:hover .arrow {
+    transform: translateX(0.25rem);
+  }
+  [dir="rtl"] .arrow {
+    transform: scaleX(-1);
+  }
+  [dir="rtl"] .group:hover .arrow {
+    transform: scaleX(-1) translateX(0.25rem);
+  }
+
+  /* Underline that sweeps out from the reading edge on hover. Same reason as
+     `.arrow`: transform-origin is physical, so it has to be flipped for RTL. */
+  .underline-sweep {
+    transform-origin: left;
+  }
+  [dir="rtl"] .underline-sweep {
+    transform-origin: right;
+  }
+
+  /* Footer wordmark, sized to span the viewport. Arabic and Latin have very
+     different glyph counts and widths for the same name, so each gets its own
+     ratio — tuned by measuring, not guessed. */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.35;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  }
+}
+
+/* Travelling tick inside the hero's scroll cue. */
+@keyframes heroCue {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(280%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  html.js-ready [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

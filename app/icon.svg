@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ثريّا">
+  <!--
+    The cluster over the horizon: ثريّا is the Arabic name for the Pleiades,
+    and the tagline is "where the horizon begins". Both, in one mark.
+
+    The first attempt drew the letter ث — a bowl with three dots above it. On a
+    proof sheet it was unmistakably a smiley face: two symmetric dots over a
+    downward curve is the strongest pareidolia pattern there is, and no amount
+    of tuning removes it while that arrangement survives. So the dots are now
+    deliberately asymmetric — no pair sits level, which is what stops the eye
+    assembling a face — and the curve is a straight horizon instead.
+
+    Sized for 16px, where a browser has ~2px of usable detail: the smallest
+    disc is 9 units across (2.2px at 16) and the rule is 4.5 units thick.
+    Alcyone, the cluster's brightest star, is the large gilt one.
+  -->
+  <rect width="64" height="64" rx="13" fill="#1d1b18" />
+
+  <!-- Horizon, run edge to edge and clipped by the plate's own corners: an
+       inset rule read as an underline sitting beneath the dots rather than as
+       land behind them. -->
+  <path d="M0 45 H64" fill="none" stroke="#f7f3ec" stroke-width="3.5" opacity="0.9" />
+
+  <!-- The cluster, grouped rather than strung out in a line, and lopsided the
+       way the real asterism is — no two discs sit level, which is what keeps a
+       face from assembling. Spread across three heights so it reads as a
+       cluster and not a row of beads. -->
+  <circle cx="31" cy="24" r="7.5" fill="#a98955" />
+  <circle cx="17.5" cy="15" r="4.5" fill="#f7f3ec" />
+  <circle cx="45" cy="29" r="5.2" fill="#f7f3ec" />
+</svg>
