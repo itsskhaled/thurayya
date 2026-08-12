@@ -31,10 +31,6 @@ import { useLanguage } from "@/lib/language-context";
 
 const LAYER_SPEED = { bg: 0.2, mid: 0.5, fg: 0.8 };
 
-/* Everything that starts hidden and is revealed by the entry timeline. */
-const HERO_COPY =
-  "[data-hero-eyebrow], [data-hero-title], [data-hero-body], [data-hero-cta], [data-hero-note], [data-hero-strip]";
-
 export default function Hero({ photo = null }) {
   const { t, isRtl } = useLanguage();
   const root = useRef(null);
@@ -43,13 +39,10 @@ export default function Hero({ photo = null }) {
     const element = root.current;
     if (!element) return;
 
-    // The copy ships with `opacity-0` so it can't flash before the reveal.
-    // With reduced motion there is no reveal, so it has to be shown here —
-    // otherwise the hero stays permanently blank for those visitors.
-    if (prefersReducedMotion()) {
-      gsap.set(element.querySelectorAll(HERO_COPY), { opacity: 1, clearProps: "transform" });
-      return;
-    }
+    // The entry animation is CSS now (see `.hero-in` in globals.css), so the
+    // copy paints with the stylesheet instead of waiting for this bundle.
+    // Everything below is scroll-driven and can safely arrive late.
+    if (prefersReducedMotion()) return;
 
     const context = gsap.context((self) => {
       const q = self.selector;
@@ -95,43 +88,8 @@ export default function Hero({ photo = null }) {
         scrollTrigger: { ...scrub, end: "55% top" },
       });
 
-      // Reveals on scroll entry rather than on load, per the brief. At the top
-      // of the page that condition is already met, so it plays immediately —
-      // but it is genuinely ScrollTrigger-driven.
-      gsap
-        .timeline({
-          defaults: { ease: "power3.out" },
-          scrollTrigger: { trigger: element, start: "top 92%", once: true },
-        })
-        .fromTo(q("[data-hero-strip]"), { opacity: 0 }, { opacity: 1, duration: 1.6 }, 0.1)
-        .fromTo(q("[data-hero-eyebrow]"), { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 1 }, 0.35)
-        .fromTo(
-          q("[data-hero-title]"),
-          {
-            opacity: 0,
-            y: 34,
-            // Negative vertical insets: the resting clip is larger than the
-            // box, so Arabic marks and Latin descenders are never shaved.
-            clipPath: isRtl
-              ? "inset(-0.45em 0 -0.45em 100%)"
-              : "inset(-0.45em 100% -0.45em 0)",
-          },
-          {
-            opacity: 1,
-            y: 0,
-            clipPath: "inset(-0.45em -0.2em -0.45em -0.2em)",
-            duration: 1.4,
-          },
-          0.5
-        )
-        .fromTo(q("[data-hero-body]"), { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 1.1 }, 0.8)
-        .fromTo(
-          q("[data-hero-cta]"),
-          { opacity: 0, y: 18 },
-          { opacity: 1, y: 0, duration: 1, stagger: 0.1 },
-          1
-        )
-        .fromTo(q("[data-hero-note]"), { opacity: 0 }, { opacity: 1, duration: 1 }, 1.2);
+      // The entry itself is gone from here on purpose — it is CSS now. Adding
+      // a JS reveal back would put the LCP element behind the bundle again.
     }, root);
 
     return () => context.revert();
@@ -195,7 +153,8 @@ export default function Hero({ photo = null }) {
           overlapping it with the pitch made the loop read as broken type. */}
       <div
         data-hero-strip
-        className="absolute inset-x-0 top-[32%] z-10 -translate-y-1/2 opacity-0 will-change-transform sm:top-[40%]"
+        style={{ "--hero-delay": "0s", "--hero-rise": "0px" }}
+        className="hero-in absolute inset-x-0 top-[32%] z-10 -translate-y-1/2 will-change-transform sm:top-[40%]"
       >
         <Marquee
           items={t.hero.marquee}
@@ -216,7 +175,8 @@ export default function Hero({ photo = null }) {
           {/* Meta row: location on the reading edge, scroll cue opposite. */}
           <div
             data-hero-eyebrow
-            className="flex items-center justify-between gap-6 border-t border-bone/20 pt-5 opacity-0 sm:pt-6"
+            style={{ "--hero-delay": "0.1s" }}
+            className="hero-in flex items-center justify-between gap-6 border-t border-bone/20 pt-5 sm:pt-6"
           >
             <span className="eyebrow !text-bone/75">{t.hero.eyebrow}</span>
             <span className="hidden items-center gap-3 sm:flex">
@@ -234,13 +194,17 @@ export default function Hero({ photo = null }) {
             <div className="lg:col-span-7">
               <h2
                 data-hero-title
-                className="font-display text-[clamp(1.5rem,3.7vw,3.1rem)] leading-[1.2] font-light text-balance text-bone opacity-0"
+                style={{ "--hero-delay": "0.2s" }}
+                className="hero-in font-display text-[clamp(1.5rem,3.7vw,3.1rem)] leading-[1.2] font-light text-balance text-bone"
               >
                 {t.hero.pitch.title}
               </h2>
+              {/* This paragraph is the LCP element on mobile, so its delay is
+                  kept short — every 100ms here is 100ms on the metric. */}
               <p
                 data-hero-body
-                className="mt-4 max-w-xl text-[0.9375rem] leading-[1.75] font-light text-bone/75 opacity-0 sm:mt-5 sm:text-[1.0625rem] sm:leading-[1.85]"
+                style={{ "--hero-delay": "0.32s" }}
+                className="hero-in mt-4 max-w-xl text-[0.9375rem] leading-[1.75] font-light text-bone/75 sm:mt-5 sm:text-[1.0625rem] sm:leading-[1.85]"
               >
                 {t.hero.pitch.body}
               </p>
@@ -250,21 +214,24 @@ export default function Hero({ photo = null }) {
             <div className="flex flex-col gap-4 lg:col-span-4 lg:col-start-9 lg:items-start">
               <div
                 data-hero-cta
-                className="opacity-0"
+                style={{ "--hero-delay": "0.44s" }}
+                className="hero-in"
                 onClick={() => track(EVENTS.ctaClick, { from: "hero_primary" })}
               >
                 <CircleCta href="#contact" label={t.hero.pitch.ctaPrimary} />
               </div>
               <div
                 data-hero-cta
-                className="opacity-0 ps-[5.25rem] sm:ps-[6rem]"
+                style={{ "--hero-delay": "0.54s" }}
+                className="hero-in ps-[5.25rem] sm:ps-[6rem]"
                 onClick={() => track(EVENTS.ctaClick, { from: "hero_secondary" })}
               >
                 <TextCta href="#contact" label={t.hero.pitch.ctaSecondary} />
               </div>
               <p
                 data-hero-note
-                className="ps-[5.25rem] text-[0.75rem] leading-relaxed tracking-[0.08em] text-bone/62 opacity-0 sm:ps-[6rem]"
+                style={{ "--hero-delay": "0.64s" }}
+                className="hero-in ps-[5.25rem] text-[0.75rem] leading-relaxed tracking-[0.08em] text-bone/62 sm:ps-[6rem]"
               >
                 {t.hero.pitch.note}
               </p>

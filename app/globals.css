@@ -187,6 +187,49 @@ html[lang="en"] {
   }
 }
 
+/* ── Hero entry ────────────────────────────────────────────────────────────
+   Driven by CSS, not GSAP, and this is a performance decision rather than a
+   stylistic one.
+
+   The hero copy used to ship at `opacity: 0` and be revealed by a GSAP
+   timeline. That makes the largest text on the page unpaintable until the
+   bundle has downloaded, parsed, hydrated and started animating — Lighthouse
+   measured 3.27s of "element render delay" against an LCP element that the
+   server had already sent in the HTML.
+
+   A CSS animation starts as soon as the stylesheet is parsed, which is before
+   first paint, so the same entry now costs LCP nothing beyond its own delay.
+   Everything scroll-driven stays with GSAP, where it belongs.
+   ------------------------------------------------------------------------ */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--hero-rise, 1.25rem));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-in {
+  /* `backwards`, not `both`, and the distinction matters: a filled-forwards
+     animation keeps its final keyframe applied for good, and animations beat
+     inline styles in the cascade. `transform: none` would then permanently
+     override the scroll transform GSAP writes onto the marquee strip.
+     `backwards` holds the from-state through the delay — so nothing flashes
+     before its turn — then hands the element back to its normal computed
+     style, which is already opacity 1 and no transform. No visual jump, and
+     GSAP is free afterwards. */
+  animation: heroRise 1s var(--ease-luxe) var(--hero-delay, 0s) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-in {
+    animation: none;
+  }
+}
+
 /* Travelling tick inside the hero's scroll cue. */
 @keyframes heroCue {
   0% {

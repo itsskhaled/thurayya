@@ -20,5 +20,13 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.0",
     "tailwindcss": "^4"
-  }
+  },
+  "//browserslist": "Next 16 already requires Chrome/Edge/Firefox 111+ and Safari 16.4+, but the compiler still down-levels and polyfills to a wider default. Naming the same floor here stops it shipping transforms for Array.prototype.at, Object.hasOwn and friends — every one of which these browsers have had natively for years.",
+  "browserslist": [
+    "chrome >= 111",
+    "edge >= 111",
+    "firefox >= 111",
+    "safari >= 16.4",
+    "not dead"
+  ]
 }
