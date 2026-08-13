@@ -24,6 +24,9 @@ export default function Nav() {
   const sheet = useRef(null);
   const toggleButton = useRef(null);
   const pendingTarget = useRef(null);
+  /* The open/close effect also fires on mount, when there is nothing to
+     close — this tells the two cases apart. */
+  const hasOpened = useRef(false);
 
   // Solid bar only once the hero is behind us; over the hero it stays glassless.
   useEffect(() => {
@@ -52,6 +55,7 @@ export default function Nav() {
   useIsomorphicLayoutEffect(() => {
     const element = sheet.current;
     if (!element) return;
+    if (menuOpen) hasOpened.current = true;
 
     // The circle is centred on the button, so the panel appears to come from it.
     const box = toggleButton.current?.getBoundingClientRect();
@@ -86,6 +90,11 @@ export default function Nav() {
       // ran the visitor would be stuck behind an invisible panel.
       gsap.set(element, { autoAlpha: 1 });
 
+      /* Wipe whatever the close animation left behind. A killed timeline
+         freezes its inline styles, so without this a fast close-then-open can
+         reopen onto links still holding `opacity: 0`. */
+      gsap.set(items, { clearProps: "opacity" });
+
       const timeline = gsap.timeline();
       timeline
         .fromTo(
@@ -95,12 +104,24 @@ export default function Nav() {
         )
         .fromTo(
           items,
+          /* Position only — deliberately no opacity on the way in.
+             `fromTo` writes its from-state immediately but the tween needs
+             frames, so animating opacity from 0 means any frame starvation
+             (tab backgrounded as it opens, timeline killed mid-flight) leaves
+             the links invisible behind a scroll-locked page. Sliding a link
+             that is already opaque cannot fail that way: worst case it simply
+             arrives in place. */
           { yPercent: 115 },
           { yPercent: 0, duration: 0.75, stagger: 0.06, ease: "power3.out" },
           0.22
         );
       return () => timeline.kill();
     }
+
+    // Nothing to close on the very first run. Without this the mount pass —
+    // which fires with `menuOpen` false — played the close animation against a
+    // sheet that had never opened, leaving every link at opacity 0 for good.
+    if (!hasOpened.current) return;
 
     const timeline = gsap.timeline({
       onComplete: () => {

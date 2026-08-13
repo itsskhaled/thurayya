@@ -51,27 +51,37 @@ export default function Masterplan({ photo = null }) {
     const context = gsap.context((self) => {
       const q = self.selector;
 
-      // Scrubbed against the scrolling column, not the plan — a sticky element's
-      // own box stops moving once it pins, which makes it a useless trigger.
-      gsap
-        .timeline({
-          scrollTrigger: {
-            trigger: scope,
-            start: "top 70%",
-            end: "center center",
-            scrub: 0.7,
-          },
-        })
-        .to(q("[data-plan='wadi']"), { strokeDashoffset: 0, duration: 1, ease: "none" }, 0)
-        .to(q("[data-plan='diriyah']"), { opacity: 1, duration: 0.4 }, 0.75)
-        .to(q("[data-plan='parcel']"), { opacity: 1, duration: 0.5 }, 0.9)
-        .to(
-          q("[data-plan='terrace']"),
-          { strokeDashoffset: 0, duration: 1, ease: "none", stagger: 0.25 },
-          1.05
-        )
-        .to(q("[data-plan='plots']"), { opacity: 0.55, duration: 0.6, stagger: 0.2 }, 1.8)
-        .to(q("[data-plan='site']"), { opacity: 1, duration: 0.5 }, 2.3);
+      /* What the drawing is scrubbed against has to change with the layout.
+
+         On desktop the plan is sticky, so its own box stops moving the moment
+         it pins — useless as a trigger. The scrolling column is used instead.
+
+         On mobile nothing is sticky and the column is several screens tall, so
+         that same trigger finished the drawing long after the plan had left
+         the viewport: the animation played to nobody. There the plan itself is
+         the trigger, and the range is set so the last stroke lands while it is
+         still on screen. */
+      const media = gsap.matchMedia();
+
+      const build = (trigger, start, end) => {
+        gsap
+          .timeline({ scrollTrigger: { trigger, start, end, scrub: 0.7 } })
+          .to(q("[data-plan='wadi']"), { strokeDashoffset: 0, duration: 1, ease: "none" }, 0)
+          .to(q("[data-plan='diriyah']"), { opacity: 1, duration: 0.4 }, 0.75)
+          .to(q("[data-plan='parcel']"), { opacity: 1, duration: 0.5 }, 0.9)
+          .to(
+            q("[data-plan='terrace']"),
+            { strokeDashoffset: 0, duration: 1, ease: "none", stagger: 0.25 },
+            1.05
+          )
+          .to(q("[data-plan='plots']"), { opacity: 0.55, duration: 0.6, stagger: 0.2 }, 1.8)
+          .to(q("[data-plan='site']"), { opacity: 1, duration: 0.5 }, 2.3);
+      };
+
+      media.add("(min-width: 1024px)", () => build(scope, "top 70%", "center center"));
+      // Ends at "bottom 60%": the plan's lower edge is still well inside the
+      // viewport when the final stroke lands.
+      media.add("(max-width: 1023.98px)", () => build(stage, "top 85%", "bottom 60%"));
 
       if (photo) {
         gsap.fromTo(
@@ -102,13 +112,13 @@ export default function Masterplan({ photo = null }) {
           body={t.masterplan.body}
         />
 
-        <div data-plan-scope className="mt-16 grid gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-14">
+        <div data-plan-scope className="mt-16 grid gap-7 lg:mt-20 lg:grid-cols-12 lg:gap-14">
           {/* ── Plan: sticky, so it is still on screen when the list is used ── */}
           <div className="lg:col-span-7">
             <div className="lg:sticky lg:top-28">
               <div
                 data-stage
-                /* 25:16 matches the plan's 1000أ—640 viewBox, so nothing is
+                /* 25:16 matches the plan's 1000×640 viewBox, so nothing is
                    cropped and the scale bar stays truthful. */
                 className="relative aspect-[25/16] w-full overflow-hidden bg-olive-deep"
               >

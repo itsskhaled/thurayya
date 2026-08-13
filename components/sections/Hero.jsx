@@ -25,8 +25,8 @@ import { useLanguage } from "@/lib/language-context";
  *  • No photo      — a drawn scene split into three real planes, where the
  *    0.2 / 0.5 / 0.8 speeds actually pay off.
  *
- * A layer at speed s travels at sأ— the page, so it is pushed down by
- * (1 − s) أ— the scroll distance.
+ * A layer at speed s travels at s× the page, so it is pushed down by
+ * (1 − s) × the scroll distance.
  */
 
 const LAYER_SPEED = { bg: 0.2, mid: 0.5, fg: 0.8 };

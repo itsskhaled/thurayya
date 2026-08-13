@@ -2,7 +2,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-const PATTERN = /Ã|â€|â”|Ø/g;
+/* Windows-1252 mis-readings of common UTF-8 lead bytes. `أ` is in here because
+   a stray "1000×640" survived an earlier pass as "1000أ—640" — the first
+   version of this pattern only looked for Latin-1 artefacts and walked past it. */
+const PATTERN = /Ã|â€|â”|Ø|Ù|أ—|Â|Å|Ð/g;
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
