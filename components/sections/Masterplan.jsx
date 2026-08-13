@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import Reveal from "@/components/ui/Reveal";
 import SectionHeading from "@/components/ui/SectionHeading";
 import SitePlan, { DESTINATIONS, VIEWBOX, rayEnd } from "@/components/ui/SitePlan";
-import { gsap, prefersReducedMotion } from "@/lib/gsap";
+import { gsap, prefersReducedMotion, scrollToSection } from "@/lib/gsap";
 import { useIsomorphicLayoutEffect } from "@/lib/hooks";
 import { useLanguage } from "@/lib/language-context";
 import { cn } from "@/lib/utils";
@@ -23,10 +23,32 @@ import { cn } from "@/lib/utils";
  * isn't a control. Each row also carries its own bearing arrow, so direction
  * survives on touch devices where there is no hover at all.
  */
+/* Below this the plan is not sticky, so it scrolls away from the list. */
+const STACKED = "(max-width: 1023.98px)";
+
 export default function Masterplan({ photo = null }) {
   const { t } = useLanguage();
   const root = useRef(null);
   const [activeDestination, setActiveDestination] = useState(null);
+
+  /* Only a pointer that can hover should clear the selection on the way out.
+     On a touch screen `pointerleave` fires the instant the finger lifts, which
+     would erase the bearing at the exact moment it was asked for. */
+  const clearOnHoverOut = () => {
+    if (window.matchMedia("(hover: hover)").matches) setActiveDestination(null);
+  };
+
+  /* Tapping a landmark on a phone draws its bearing on a plan that has already
+     scrolled off the top of the screen — the answer appears where nobody is
+     looking. So the selection brings the plan back with it. On desktop the
+     plan is sticky and already in view, and moving the page would be rude. */
+  const select = (index) => {
+    setActiveDestination(index);
+    if (!window.matchMedia(STACKED).matches) return;
+
+    const stage = root.current?.querySelector("[data-stage]");
+    if (stage) scrollToSection(stage);
+  };
 
   useIsomorphicLayoutEffect(() => {
     const element = root.current;
@@ -146,6 +168,23 @@ export default function Masterplan({ photo = null }) {
                   <SitePlan activeDestination={activeDestination} />
                 </div>
 
+                {/* Below `sm` the pinned labels are hidden — a name like
+                    "مطار الملك خالد الدولي · ٣٥ دقيقة" cannot sit beside a ray
+                    end on a 375px plan without running off it. Tapping a
+                    landmark scrolls here, so the answer has to be legible: the
+                    active one gets a caption across the foot of the plan
+                    instead. */}
+                {activeDestination !== null ? (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-baseline justify-between gap-3 bg-gradient-to-t from-ink/85 to-transparent px-4 pt-8 pb-4 sm:hidden">
+                    <span className="text-[0.8125rem] tracking-[0.1em] text-bone">
+                      {t.masterplan.proximity.items[activeDestination].place}
+                    </span>
+                    <span className="font-display shrink-0 text-lg text-gilt">
+                      {t.masterplan.proximity.items[activeDestination].time}
+                    </span>
+                  </div>
+                ) : null}
+
                 {/* Landmark labels in HTML, so Arabic shaping and the type
                     scale behave normally. */}
                 {DESTINATIONS.map((destination, index) => {
@@ -262,9 +301,10 @@ export default function Masterplan({ photo = null }) {
                       type="button"
                       className="group flex w-full items-center gap-4 border-b border-clay/40 py-5 text-start"
                       onPointerEnter={() => setActiveDestination(index)}
-                      onPointerLeave={() => setActiveDestination(null)}
+                      onPointerLeave={clearOnHoverOut}
                       onFocus={() => setActiveDestination(index)}
-                      onBlur={() => setActiveDestination(null)}
+                      onBlur={clearOnHoverOut}
+                      onClick={() => select(index)}
                     >
                       <BearingArrow
                         angle={DESTINATIONS[index].angle}
