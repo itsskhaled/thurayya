@@ -173,5 +173,33 @@ export function MotionRoot({ children }) {
     };
   }, [lang]);
 
+  /* Failsafe.
+     A reveal that never fires leaves its element at opacity 0 while it still
+     occupies full height, so a whole column renders as a blank band — which is
+     exactly what the masterplan section did on a phone. A trigger can miss for
+     reasons this component cannot see: a stale measurement, a layout that
+     settled after refresh, a section already scrolled past on load.
+
+     So after the refreshes have had their chance, anything still invisible but
+     already within reach of the viewport is simply shown. An element the
+     visitor can see is never allowed to depend on an animation having run. */
+  useIsomorphicLayoutEffect(() => {
+    const sweep = () => {
+      const stranded = [...document.querySelectorAll("[data-reveal]")].filter((element) => {
+        if (Number(getComputedStyle(element).opacity) > 0.01) return false;
+        // Only what the visitor could already be looking at; anything further
+        // down still has a genuine chance to animate on its own.
+        return element.getBoundingClientRect().top < window.innerHeight * 1.2;
+      });
+
+      if (stranded.length > 0) {
+        gsap.set(stranded, { opacity: 1, clearProps: "clipPath,transform" });
+      }
+    };
+
+    const timer = window.setTimeout(sweep, 1600);
+    return () => window.clearTimeout(timer);
+  }, [lang]);
+
   return children;
 }

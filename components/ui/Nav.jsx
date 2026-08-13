@@ -164,7 +164,13 @@ export default function Nav() {
     <>
       <header
         className={cn(
-          "fixed inset-x-0 top-0 z-50 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          "fixed inset-x-0 top-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          /* The header must outrank the sheet while it is open, or there is no
+             way to shut it. A fixed, z-indexed header is its own stacking
+             context, so the toggle's own z-index only competes inside the
+             header — raising the button did nothing; the whole header had to
+             come up. */
+          menuOpen ? "z-[70]" : "z-50",
           scrolled
             ? "border-b border-clay/25 bg-bone/90 py-4 backdrop-blur-md"
             : "border-b border-transparent bg-transparent py-6"

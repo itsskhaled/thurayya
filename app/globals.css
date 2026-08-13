@@ -114,11 +114,19 @@ html[lang="en"] {
 }
 
 @layer components {
-  /* Reveal targets start hidden so nothing flashes before ScrollTrigger
-     takes over. `.js-ready` is set on <html> once GSAP has mounted; without
-     JS the styles never apply and everything stays visible. */
+  /* Reveal targets are NOT hidden here.
+
+     This rule used to set `opacity: 0`, which made a whole column of content
+     invisible whenever its ScrollTrigger failed to fire — it still occupied
+     its full height, so the section rendered as a large blank. Content that
+     only becomes visible if an animation succeeds will eventually not be
+     visible.
+
+     `Reveal` sets the from-state itself via `gsap.fromTo`, synchronously in a
+     layout effect, so it still lands before the browser paints and there is no
+     flash. The difference is the failure mode: if that never runs, the element
+     is simply visible and un-animated. */
   html.js-ready [data-reveal] {
-    opacity: 0;
     will-change: transform, opacity;
   }
 
